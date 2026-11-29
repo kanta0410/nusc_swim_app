@@ -1,11 +1,14 @@
 import { redirect } from 'next/navigation'
-import { getSession, getActivities } from '../actions'
+import { getSession, getActivities, logoutAction } from '../actions'
 import StudentDashboard from './StudentDashboard'
 
 export default async function StudentPage() {
   const session = await getSession()
-  if (!session || session.role === 'admin') {
+  if (!session) {
     redirect('/login')
+  }
+  if (session.role === 'admin') {
+    redirect('/admin')
   }
 
   const activities = await getActivities()
@@ -17,7 +20,7 @@ export default async function StudentPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">NUSC</h1>
           <div className="flex items-center gap-4">
             <span className="text-sm font-medium text-slate-700">{session.name} さん</span>
-            <form action="/login" method="GET">
+            <form action={logoutAction}>
               <button type="submit" className="text-sm border rounded px-3 py-1 hover:bg-slate-100">ログアウト</button>
             </form>
           </div>

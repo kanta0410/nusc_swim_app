@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { canDeleteAbsence, canListActivityAbsences } from "@/lib/access";
 
 export async function GET(req: NextRequest) {
   const session = getSession();
@@ -12,6 +13,9 @@ export async function GET(req: NextRequest) {
   const activity_id = searchParams.get("activity_id");
 
   if (activity_id) {
+    if (!canListActivityAbsences(session)) {
+      return NextResponse.json({ error: "権限がありません" }, { status: 403 });
+    }
     const absences = db.getAbsencesByActivity(activity_id);
     const enriched = absences.map((a) => {
       const student = db.getStudentById(a.student_id);
@@ -64,6 +68,10 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await req.json();
+  const existing = db.getAbsenceById(id);
+  if (!existing || !canDeleteAbsence(session, existing)) {
+    return NextResponse.json({ error: "権限がありません" }, { status: 403 });
+  }
   db.deleteAbsence(id);
   return NextResponse.json({ ok: true });
 }

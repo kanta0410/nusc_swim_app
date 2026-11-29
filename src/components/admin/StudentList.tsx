@@ -11,24 +11,27 @@ interface StudentListProps {
 
 export default function StudentList({ students, onAdded }: StudentListProps) {
   const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
 
   const handleAdd = async () => {
     if (!name.trim()) { setError("名前を入力してください"); return; }
+    if (password.length < 8) { setError("パスワードは8文字以上にしてください"); return; }
     setLoading(true); setError("");
 
     const res = await fetch("/api/students", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name.trim() }),
+      body: JSON.stringify({ name: name.trim(), password }),
     });
     const data = await res.json();
     setLoading(false);
     if (!res.ok) { setError(data.error); return; }
     onAdded(data);
     setName("");
+    setPassword("");
     setShowForm(false);
   };
 
@@ -63,9 +66,18 @@ export default function StudentList({ students, onAdded }: StudentListProps) {
             className="input-field"
             autoFocus
           />
+          <label className="block text-sm font-medium text-gray-700">初期パスワード（8文字以上）</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            minLength={8}
+            className="input-field"
+          />
           {error && <p className="text-red-600 text-xs">{error}</p>}
           <div className="flex gap-2">
-            <button onClick={() => { setShowForm(false); setName(""); setError(""); }} className="flex-1 btn-secondary text-sm">キャンセル</button>
+            <button onClick={() => { setShowForm(false); setName(""); setPassword(""); setError(""); }} className="flex-1 btn-secondary text-sm">キャンセル</button>
             <button onClick={handleAdd} disabled={loading} className="flex-1 btn-primary-admin text-sm">
               {loading ? "追加中..." : "追加する"}
             </button>

@@ -5,7 +5,7 @@ export default async function Home() {
   const session = await getSession()
 
   if (session) {
-    if (session.role === 'admin' || session.name === '管理者') {
+    if (session.role === 'admin') {
       redirect('/admin')
     } else {
       redirect('/student')

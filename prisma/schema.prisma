@@ -10,7 +10,8 @@ datasource db {
 model Student {
   id             String    @id @default(uuid())
   name           String
-  password       String    @default("nusc")
+  // scrypt hash only. Column name stays "password" so existing rows are kept.
+  passwordHash   String    @map("password")
   role           String    // 'admin' | 'student'
   isNewStudent   Boolean   @default(false)
   absences       Absence[]

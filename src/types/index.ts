@@ -3,7 +3,6 @@ export type Role = "admin" | "student";
 export interface Student {
   id: string;
   name: string;
-  password: string;
   role: Role;
   isNewStudent?: boolean;
 }

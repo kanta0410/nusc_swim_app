@@ -6,7 +6,7 @@ import { ja } from 'date-fns/locale'
 import { DayPicker } from 'react-day-picker'
 import 'react-day-picker/dist/style.css'
 import { Drawer } from 'vaul'
-import { addActivity, registerStudent } from '../actions'
+import { addActivity, registerStudent, setStudentPassword } from '../actions'
 
 type Student = {
   id: string
@@ -36,6 +36,8 @@ export default function AdminDashboard({ activities, students }: { activities: A
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined)
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [showAddStudent, setShowAddStudent] = useState(false)
+  const [studentError, setStudentError] = useState('')
+  const [passwordMessage, setPasswordMessage] = useState('')
   
   const handleDayClick = (day: Date) => {
     setSelectedDate(day)
@@ -109,18 +111,22 @@ export default function AdminDashboard({ activities, students }: { activities: A
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-bold text-slate-800">生徒一覧 ({students.length}名)</h2>
           <button 
-            onClick={() => setShowAddStudent(true)}
+            onClick={() => { setStudentError(''); setShowAddStudent(true) }}
             className="bg-slate-800 text-white px-4 py-2 min-h-[44px] rounded-xl text-sm font-bold hover:bg-slate-700 transition"
           >
             生徒を登録
           </button>
         </div>
+        {passwordMessage && (
+          <p className="mb-3 text-sm text-slate-600" role="status">{passwordMessage}</p>
+        )}
         <div className="overflow-x-auto -mx-5 px-5">
           <table className="min-w-full divide-y divide-slate-100 text-sm">
             <thead>
               <tr>
                 <th className="py-3 text-left font-medium text-slate-400">名前</th>
                 <th className="py-3 text-left font-medium text-slate-400">権限</th>
+                <th className="py-3 text-left font-medium text-slate-400">パスワード</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -131,6 +137,30 @@ export default function AdminDashboard({ activities, students }: { activities: A
                     {s.isNewStudent && <span className="ml-2 text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full">新入生</span>}
                   </td>
                   <td className="py-3 text-slate-500">{s.role === 'admin' ? '管理者' : '生徒'}</td>
+                  <td className="py-3">
+                    <form onSubmit={async (event) => {
+                      event.preventDefault()
+                      const form = event.currentTarget
+                      const result = await setStudentPassword(new FormData(form))
+                      setPasswordMessage(result.error ?? `${s.name} のパスワードを更新しました`)
+                      if (!result.error) form.reset()
+                    }} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input type="hidden" name="student_id" defaultValue={s.id} />
+                      <input
+                        name="password"
+                        type="password"
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        aria-label={`${s.name} の新しいパスワード`}
+                        placeholder="8文字以上"
+                        className="w-full sm:w-40 border border-slate-300 rounded-lg px-3 py-2 min-h-[44px] text-sm"
+                      />
+                      <button type="submit" className="min-h-[44px] rounded-lg bg-slate-800 px-3 text-sm font-bold text-white">
+                        変更
+                      </button>
+                    </form>
+                  </td>
                 </tr>
               ))}
 
@@ -258,9 +288,17 @@ export default function AdminDashboard({ activities, students }: { activities: A
               <Drawer.Title className="text-2xl font-bold mb-6 text-slate-800">新規生徒登録</Drawer.Title>
               
               <form action={async (formData) => {
-                await registerStudent(formData)
+                const result = await registerStudent(formData)
+                if (result.error) {
+                  setStudentError(result.error)
+                  return
+                }
+                setStudentError('')
                 setShowAddStudent(false)
               }} className="space-y-5">
+                {studentError && (
+                  <div className="rounded-md bg-red-50 p-3 text-sm text-red-600" role="alert">{studentError}</div>
+                )}
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-2">名前 (必須・スペース可)</label>
                   <input 
@@ -269,6 +307,18 @@ export default function AdminDashboard({ activities, students }: { activities: A
                     placeholder="例: 山田 太郎"
                   />
                   <p className="mt-2 text-xs text-slate-500">※名前比較時はスペースの有無や全角半角を無視します。</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-2" htmlFor="student-password">初期パスワード (8文字以上)</label>
+                  <input
+                    id="student-password"
+                    required
+                    name="password"
+                    type="password"
+                    minLength={8}
+                    autoComplete="new-password"
+                    className="w-full border-slate-300 border rounded-xl px-4 py-3 min-h-[44px] text-base focus:ring-2 focus:ring-slate-800 focus:border-slate-800"
+                  />
                 </div>
                 <div className="flex items-center gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
                   <input 

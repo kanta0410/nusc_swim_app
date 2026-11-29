@@ -54,8 +54,20 @@ export default function LoginPage() {
             />
           </div>
           
-          {/* パスワードは要求せず、固定値を隠しフィールドとして送信 */}
-          <input type="hidden" name="password" value="nusc" />
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="password">
+              パスワード
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="current-password"
+              className="w-full rounded-xl border border-slate-300 px-4 py-3 min-h-[48px] text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
           
           <button
             type="submit"
