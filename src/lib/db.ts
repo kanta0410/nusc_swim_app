@@ -1,12 +1,24 @@
-import { Student, Activity, Absence } from "@/types";
+import { Student, Activity, Absence, Role } from "@/types";
+import { normalizeName, toPublicStudent } from "@/lib/access";
+import { hashPassword, isPasswordHash, verifyPassword } from "@/lib/password";
+
+type StudentRecord = {
+  id: string;
+  name: string;
+  passwordHash: string;
+  role: Role;
+  isNewStudent: boolean;
+};
+
+const UNUSABLE_PASSWORD = "unusable";
 
 // Simple in-memory store (in production, replace with a real DB)
-let students: Student[] = [
-  { id: "1", name: "管理者太郎", password: "nusc", role: "admin", isNewStudent: false },
-  { id: "2", name: "山田花子", password: "nusc", role: "student", isNewStudent: false },
-  { id: "3", name: "佐藤次郎", password: "nusc", role: "student", isNewStudent: false },
-  { id: "4", name: "鈴木三郎", password: "nusc", role: "student", isNewStudent: false },
-  { id: "5", name: "田中四郎", password: "nusc", role: "student", isNewStudent: false },
+let students: StudentRecord[] = [
+  { id: "1", name: "管理者太郎", passwordHash: UNUSABLE_PASSWORD, role: "admin", isNewStudent: false },
+  { id: "2", name: "山田花子", passwordHash: UNUSABLE_PASSWORD, role: "student", isNewStudent: false },
+  { id: "3", name: "佐藤次郎", passwordHash: UNUSABLE_PASSWORD, role: "student", isNewStudent: false },
+  { id: "4", name: "鈴木三郎", passwordHash: UNUSABLE_PASSWORD, role: "student", isNewStudent: false },
+  { id: "5", name: "田中四郎", passwordHash: UNUSABLE_PASSWORD, role: "student", isNewStudent: false },
 ];
 
 let activities: Activity[] = [
@@ -58,23 +70,69 @@ let nextStudentId = 6;
 let nextActivityId = 4;
 let nextAbsenceId = 3;
 
+function publicStudent(student: StudentRecord): Student {
+  return toPublicStudent(student);
+}
+
+function findByName(name: string): StudentRecord | undefined {
+  const normalized = normalizeName(name);
+  return students.find((student) => normalizeName(student.name) === normalized);
+}
+
 export const db = {
   // Students
-  getStudents: () => students,
-  getStudentByName: (name: string) =>
-    students.find((s) => s.name === name),
-  getStudentById: (id: string) =>
-    students.find((s) => s.id === id),
-  addStudent: (name: string, isNewStudent: boolean = false): Student => {
-    const student: Student = {
+  getStudents: (): Student[] => students.map(publicStudent),
+  getStudentByName: (name: string): Student | undefined => {
+    const student = findByName(name);
+    return student ? publicStudent(student) : undefined;
+  },
+  getStudentById: (id: string): Student | undefined => {
+    const student = students.find((s) => s.id === id);
+    return student ? publicStudent(student) : undefined;
+  },
+  getAuthRecord: (name: string) => {
+    const student = findByName(name);
+    if (!student) return null;
+    return {
+      id: student.id,
+      name: student.name,
+      role: student.role,
+      storedIsHash: isPasswordHash(student.passwordHash),
+    };
+  },
+  authenticate: (name: string, password: string): Student | null => {
+    const student = findByName(name);
+    if (!student || !isPasswordHash(student.passwordHash)) return null;
+    if (!verifyPassword(password, student.passwordHash)) return null;
+    return publicStudent(student);
+  },
+  setPassword: (id: string, password: string): Student | null => {
+    const student = students.find((s) => s.id === id);
+    if (!student) return null;
+    student.passwordHash = hashPassword(password);
+    return publicStudent(student);
+  },
+  createBootstrapAdmin: (name: string, password: string): Student => {
+    const student: StudentRecord = {
       id: String(nextStudentId++),
       name,
-      password: "nusc",
+      passwordHash: hashPassword(password),
+      role: "admin",
+      isNewStudent: false,
+    };
+    students.push(student);
+    return publicStudent(student);
+  },
+  addStudent: (name: string, password: string, isNewStudent: boolean = false): Student => {
+    const student: StudentRecord = {
+      id: String(nextStudentId++),
+      name,
+      passwordHash: hashPassword(password),
       role: "student",
       isNewStudent,
     };
     students.push(student);
-    return student;
+    return publicStudent(student);
   },
 
   // Activities
@@ -105,6 +163,7 @@ export const db = {
 
   // Absences
   getAbsences: () => absences,
+  getAbsenceById: (id: string) => absences.find((a) => a.id === id),
   getAbsencesByActivity: (activity_id: string) =>
     absences.filter((a) => a.activity_id === activity_id),
   getAbsenceByStudentAndActivity: (
@@ -137,4 +196,3 @@ export const db = {
     absences = absences.filter((a) => a.id !== id);
   },
 };
-

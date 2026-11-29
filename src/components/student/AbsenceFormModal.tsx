@@ -16,6 +16,11 @@ interface AbsenceFormModalProps {
 
 const REASONS = ["授業", "体調不良", "その他"] as const;
 
+function initialReason(reason: Absence["reason"] | undefined): (typeof REASONS)[number] {
+  if (reason === "授業" || reason === "体調不良" || reason === "その他") return reason;
+  return "授業";
+}
+
 export default function AbsenceFormModal({
   activity,
   studentName,
@@ -23,7 +28,7 @@ export default function AbsenceFormModal({
   onClose,
   onSubmitted,
 }: AbsenceFormModalProps) {
-  const [reason, setReason] = useState<typeof REASONS[number]>(existingAbsence?.reason ?? "授業");
+  const [reason, setReason] = useState<(typeof REASONS)[number]>(initialReason(existingAbsence?.reason));
   const [detail, setDetail] = useState(existingAbsence?.reason_detail ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");

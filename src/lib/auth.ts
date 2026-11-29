@@ -1,32 +1,18 @@
-import { cookies } from "next/headers";
-import { Student } from "@/types";
+import { db } from "@/lib/db";
+import { clearSessionCookies, readSessionUserId, writeSessionCookie } from "@/lib/cookies";
 
-const SESSION_COOKIE = "nusc_session";
-
-export function setSession(student: Student) {
-  const session = JSON.stringify({
-    id: student.id,
-    name: student.name,
-    role: student.role,
-  });
-  cookies().set(SESSION_COOKIE, session, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 7, // 1 week
-    path: "/",
-  });
+export function setSession(userId: string) {
+  writeSessionCookie(userId);
 }
 
 export function getSession(): { id: string; name: string; role: string } | null {
-  try {
-    const cookie = cookies().get(SESSION_COOKIE);
-    if (!cookie) return null;
-    return JSON.parse(cookie.value);
-  } catch {
-    return null;
-  }
+  const userId = readSessionUserId();
+  if (!userId) return null;
+  const student = db.getStudentById(userId);
+  if (!student) return null;
+  return { id: student.id, name: student.name, role: student.role };
 }
 
 export function clearSession() {
-  cookies().delete(SESSION_COOKIE);
+  clearSessionCookies();
 }
